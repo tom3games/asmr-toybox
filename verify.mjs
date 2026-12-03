@@ -56,7 +56,7 @@ await t('[一画面] 3サイズでタイトルと遊ぶ画面がはみ出さな�
   expect(!out.length, out.join(' / '))
 })
 await t('さわると玉が3つ落ちてきて、床に当たる音が鳴り、跳ねるたびに小さくなる', async () => {
-  await p.click('#bStart'); await p.waitForFunction(() => window.__toyAudio.ctx && Object.keys(window.__toyAudio.buf).length >= 12, null, { timeout: 8000 })
+  await p.click('#bStart'); await p.waitForFunction(() => window.__toyAudio.ctx && Object.keys(window.__toyAudio.buf).length >= 27, null, { timeout: 8000 })
   await settle(p, 2500)
   const r = await p.evaluate(() => ({ n: TOY.marbles.length, hits: window.__toyHits || 0, z: TOY.marbles.map(m => Math.round(m.z)), played: window.__toyAudio.req }))
   expect(r.n === 3 && r.hits >= 3 && r.z.every(z => z === 0), JSON.stringify(r)); return r
@@ -70,9 +70,9 @@ await t('跳ねるたびに当たる強さが下がる（高く上げて落と�
   expect(r.length >= 3 && r.every((v, i) => i === 0 || v < r[i - 1]), JSON.stringify(r)); return r
 })
 await t('本物の指で玉をタップすると、弾かれて動き、爪の「チッ」が鳴る', async () => {
-  await settle(p, 400); const b = await ballXY(p, 1), g0 = await p.evaluate(() => window.__toyAudio.req.g2 || 0)
+  await settle(p, 400); const b = await ballXY(p, 1), g0 = await p.evaluate(() => window.__toyAudio.req.gl2 || 0)
   await p.mouse.click(b.x - b.r * 0.6, b.y); await p.waitForTimeout(120)
-  const r = await p.evaluate(() => { const m = TOY.marbles[1]; return { sp: Math.round(Math.hypot(m.vx, m.vy)), vx: Math.round(m.vx), g2: window.__toyAudio.req.g2 || 0 } })
+  const r = await p.evaluate(() => { const m = TOY.marbles[1]; return { sp: Math.round(Math.hypot(m.vx, m.vy)), vx: Math.round(m.vx), g2: window.__toyAudio.req.gl2 || 0 } })
   expect(r.sp > 100 && r.vx > 0 && r.g2 > g0, JSON.stringify(r)); return r
 })
 await t('なぞって離すと、指の向きと速さで転がる（投げる）', async () => {
@@ -92,9 +92,9 @@ await t('押し続けると持ち上がり（影が離れる）、離すと落�
 await t('玉どうしがぶつかると、ガラスの「カチン」が鳴って玉が動く', async () => {
   const r = await p.evaluate(async () => {
     const [a, b] = TOY.marbles, f = TOY.floor, cy = (f.y0 + f.y1) / 2; a.x = f.x0 + a.r * 3; b.x = a.x + a.r * 4; a.y = b.y = cy; a.z = b.z = 0; a.vz = b.vz = 0; b.vx = b.vy = 0; a.vy = 0; a.vx = 900 * TOY.view.s
-    const g0 = ['g1', 'g2', 'g3'].reduce((s, k) => s + (window.__toyAudio.req[k] || 0), 0)
+    const g0 = ['gl1', 'gl2', 'gl3', 'gm1', 'gm2', 'gm3'].reduce((s, k) => s + (window.__toyAudio.req[k] || 0), 0)
     for (let i = 0; i < 60; i++) TOY.step(1 / 240)
-    const g1 = ['g1', 'g2', 'g3'].reduce((s, k) => s + (window.__toyAudio.req[k] || 0), 0)
+    const g1 = ['gl1', 'gl2', 'gl3', 'gm1', 'gm2', 'gm3'].reduce((s, k) => s + (window.__toyAudio.req[k] || 0), 0)
     return { glass: g1 - g0, bvx: Math.round(b.vx), avx: Math.round(a.vx) }
   })
   expect(r.glass >= 1 && r.bvx > 200 && r.avx < r.bvx, JSON.stringify(r)); return r
@@ -111,13 +111,13 @@ await t('強く投げても縁の外に出ない（3秒・全トレー）', asyn
   })
   expect(!r.length, r.join(','))
 })
-await t('床の素材を変えると、床の音が変わる（木→w・ホーロー→m2・ステンレス→m1/m4）', async () => {
+await t('床の素材を変えると、床の音が変わる（木→w・ホーロー→p・ステンレス→m）', async () => {
   const r = {}
   for (const k of ['wood', 'enamel', 'steel']) {
     await p.click(`#trays button[data-t="${k}"]`); await settle(p, 200)
     r[k] = await p.evaluate(() => { const before = { ...window.__toyAudio.req }, m = TOY.marbles[0]; m.z = m.r * 4; m.vz = 0; for (let i = 0; i < 200; i++) TOY.step(1 / 240); const d = {}; for (const [k, v] of Object.entries(window.__toyAudio.req)) if (v > (before[k] || 0)) d[k] = v - (before[k] || 0); return Object.keys(d) })
   }
-  expect(r.wood.some(k => k[0] === 'w') && r.enamel.includes('m2') && r.steel.some(k => k === 'm1' || k === 'm4'), JSON.stringify(r)); return r
+  expect(r.wood.some(k => k[0] === 'w') && r.enamel.some(k => k[0] === 'p') && r.steel.some(k => k[0] === 'm') && !r.wood.some(k => k[0] === 'p' || k[0] === 'm'), JSON.stringify(r)); return r
 })
 await t('音が左右に振れる（左端の玉は左・右端は右）', async () => {
   const r = await p.evaluate(() => { const f = TOY.floor, v = TOY.view; return [(f.x0 - v.x) / v.w * 2 - 1, (f.x1 - v.x) / v.w * 2 - 1] })
@@ -158,7 +158,7 @@ await t('WebKit: タップで始めて、玉をタップで弾ける・音の準
   await wp.tap('#bStart'); await wp.waitForTimeout(2200)
   const b = await ballXY(wp, 0); await wp.touchscreen.tap(b.x - b.r * 0.5, b.y); await wp.waitForTimeout(100)
   const r = await wp.evaluate(() => ({ sp: Math.round(Math.hypot(TOY.marbles[0].vx, TOY.marbles[0].vy)), st: window.__toyAudio.ctx && window.__toyAudio.ctx.state, bufs: Object.keys(window.__toyAudio.buf).length }))
-  expect(r.sp > 100 && r.bufs === 12, JSON.stringify(r)); return r
+  expect(r.sp > 100 && r.bufs === 27, JSON.stringify(r)); return r
 })
 await t('WebKit: エラーなし', async () => { expect(!wp.errs.length, wp.errs.join('|')) })
 await wb.close(); server.kill()

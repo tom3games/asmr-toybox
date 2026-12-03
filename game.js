@@ -13,21 +13,23 @@ window.__jsUp = true
 
   // ---- トレー: 写真と、床の内側（割合）・素材の性質 ----
   const TRAYS = {
-    wood: { img: 'img/wood.webp', w: 648, h: 1152, ix: 0.052, iy: 0.032, cr: 0.05, e: 0.42, wallE: 0.55, mu: 0.62, hit: ['w1', 'w3'], wall: ['w2', 'w3'], hitRate: 1.25, wallRate: 1.1, layer: 0.22, roll: 'w1', rollRate: 0.62, rollLP: 900, name: { ja: '木', en: 'Wood' } },
-    enamel: { img: 'img/enamel.webp', w: 768, h: 1152, ix: 0.062, iy: 0.048, cr: 0.06, e: 0.5, wallE: 0.62, mu: 0.34, hit: ['m2'], wall: ['m2', 'm3'], hitRate: 1.32, wallRate: 1.15, layer: 0.35, roll: 'm2', rollRate: 0.75, rollLP: 1600, name: { ja: 'ホーロー', en: 'Enamel' } },
-    steel: { img: 'img/steel.webp', w: 768, h: 1152, ix: 0.058, iy: 0.042, cr: 0.06, e: 0.56, wallE: 0.66, mu: 0.26, hit: ['m1', 'm4'], wall: ['m4', 'm3'], hitRate: 1.18, wallRate: 1.0, layer: 0.28, roll: 'm3', rollRate: 0.9, rollLP: 2600, name: { ja: 'ステンレス', en: 'Steel' } },
+    wood: { img: 'img/wood.webp', w: 648, h: 1152, ix: 0.052, iy: 0.032, cr: 0.05, e: 0.42, wallE: 0.55, mu: 0.62, hit: { l: ['wl1', 'wl2', 'wl3'], m: ['wm1', 'wm2', 'wm3'], x: 0.55 }, wall: { l: ['wl1', 'wl2', 'wl3'], m: ['wm1', 'wm2', 'wm3'], x: 0.5 }, hitRate: 1.15, wallRate: 1.05, vol: 1.15, layer: 0.3, roll: 'wl2', rollRate: 0.85, rollLP: 1400, name: { ja: '木', en: 'Wood' } },
+    enamel: { img: 'img/enamel.webp', w: 768, h: 1152, ix: 0.062, iy: 0.048, cr: 0.06, e: 0.5, wallE: 0.62, mu: 0.34, hit: { l: ['pl1', 'pl2', 'pl3'], m: ['pm1', 'pm2', 'pm3'], x: 0.55 }, wall: { l: ['pl1', 'pl2', 'pl3'], m: ['pm1', 'pm2', 'pm3'], x: 0.5 }, hitRate: 1.1, wallRate: 1.0, vol: 1.0, layer: 0.3, roll: 'pl1', rollRate: 0.9, rollLP: 2200, name: { ja: 'ホーロー', en: 'Enamel' } },
+    steel: { img: 'img/steel.webp', w: 768, h: 1152, ix: 0.058, iy: 0.042, cr: 0.06, e: 0.56, wallE: 0.66, mu: 0.26, hit: { l: ['ml1', 'ml2', 'ml3'], m: ['mm1', 'mm2', 'mm3'], x: 0.5 }, wall: { l: ['ml1', 'ml2', 'ml3'], m: ['t1', 't2', 't3'], x: 0.45 }, hitRate: 1.05, wallRate: 1.0, vol: 0.65, layer: 0.26, roll: 'ml2', rollRate: 1.0, rollLP: 2800, name: { ja: 'ステンレス', en: 'Steel' } },
   }
   const TINTS = [['#bfe8ff', '#2a86c8', '#0d3c66'], ['#ffd59a', '#e08a1e', '#6b3507'], ['#c9f5c9', '#3aa65a', '#0f4a24'], ['#e7d0ff', '#8a54d6', '#3a1670'], ['#ffd0d6', '#d9465e', '#6b1020'], ['#f2f2f2', '#9aa7b3', '#3a444d']]
 
   // ---- 音 ----
-  const SND = ['g1', 'g2', 'g3', 'g4', 'g5', 'm1', 'm2', 'm3', 'm4', 'w1', 'w2', 'w3']
+  // 録音は Kenney「Impact Sounds」（CC0）。素材ごとに弱（l）と中（m）の打ち方を3本ずつ
+  const SND = ['gl', 'gm', 'wl', 'wm', 'pl', 'pm', 'ml', 'mm'].flatMap(k => [1, 2, 3].map(i => k + i)).concat(['t1', 't2', 't3'])
+  const GLASS = { l: ['gl1', 'gl2', 'gl3'], m: ['gm1', 'gm2', 'gm3'], x: 0.6 }
   const A = { ctx: null, buf: {}, master: null, verb: null, voices: [], last: {}, played: {}, req: {}, peak: 0, rec: null }
   function audioInit() {
     if (A.ctx) { if (A.ctx.state !== 'running') A.ctx.resume(); return }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return
     const c = A.ctx = new AC({ latencyHint: 'interactive' })
     Object.assign(A, graph(c, save.mute ? 0 : save.vol))
-    for (const n of SND) fetch(`snd/${n}.mp3?v=1`).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { A.buf[n] = b }).catch(() => {})
+    for (const n of SND) fetch(`snd/${n}.mp3?v=2`).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { A.buf[n] = b }).catch(() => {})
     if (c.state !== 'running') c.resume()
   }
   window.__toyAudio = A
@@ -35,7 +37,8 @@ window.__jsUp = true
   function graph(c, vol) {
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.15
     const master = c.createGain(); master.gain.value = vol; master.connect(comp)
-    const out = c.createGain(); out.gain.value = 0.85; comp.connect(out); out.connect(c.destination)   // 最悪の連打でも振れ幅に余裕を残す
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08; comp.connect(lim)
+    const out = c.createGain(); out.gain.value = 0.8; lim.connect(out); out.connect(c.destination)   // 最悪の連打でも振れ幅に余裕を残す
     const len = Math.floor(c.sampleRate * 0.42), ir = c.createBuffer(2, len, c.sampleRate)
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 40 ? i / 40 : 1) }
     const verb = c.createConvolver(); verb.buffer = ir; const vg = c.createGain(); vg.gain.value = 0.16; verb.connect(vg); vg.connect(master)
@@ -69,6 +72,12 @@ window.__jsUp = true
     E.voices.push({ src: s, g0: g, g: o.gain, end: now + dur })
     A.played[name] = (A.played[name] || 0) + 1; A.peak = Math.max(A.peak, o.gain)
   }
+  // 当たりの強さで弱（l）か中（m）の録音を選ぶ。境目の前後0.08はどちらかをランダムにして、急に音色が変わらないようにする
+  function tier(list, n) {
+    if (Array.isArray(list)) return list
+    const d = n - list.x
+    return Math.abs(d) < 0.08 ? (Math.random() < 0.5 + d / 0.16 ? list.m : list.l) : (d > 0 ? list.m : list.l)
+  }
   // 同じ組み合わせで続けざまに鳴らさない（18ms）。続いた時は大きい方だけ
   let rr = 0
   function hit(key, list, v, o) {
@@ -78,8 +87,9 @@ window.__jsUp = true
     // 当たった速さ → 大きさ（曲線）・明るさ・少しだけ高さ
     const n = cl((v - o.v0) / (o.v1 - o.v0), 0, 1); if (n <= 0) return
     const gain = Math.pow(n, 1.5) * (o.max || 1)
-    rr = (rr + 1 + Math.floor(Math.random() * Math.max(1, list.length - 1))) % list.length
-    play(list[rr], { gain, rate: (o.rate || 1) * (0.975 + Math.random() * 0.05) * (0.96 + 0.08 * n), pan: o.pan, lp: 1800 + 16000 * Math.pow(n, 0.8) })
+    const pool = tier(list, n)
+    rr = (rr + 1 + Math.floor(Math.random() * Math.max(1, pool.length - 1))) % pool.length
+    play(pool[rr], { gain, rate: (o.rate || 1) * (0.975 + Math.random() * 0.05) * (0.96 + 0.08 * n), pan: o.pan, lp: 1800 + 16000 * Math.pow(n, 0.8) })
     if (o.layer) play(o.layer[0], { gain: gain * o.layer[1], rate: o.layer[2] * (0.97 + Math.random() * 0.06), pan: o.pan, lp: 3000 + 15000 * n, verb: 0 })
     window.__toyHits = (window.__toyHits || 0) + 1
   }
@@ -123,7 +133,7 @@ window.__jsUp = true
           const imp = -m.vz / sc
           m.z = 0
           if (imp > 70) {
-            hit('floor' + marbles.indexOf(m), t.hit, imp, { v0: 40, v1: 1500, max: 0.95, rate: t.hitRate, pan: pan(m), layer: ['g2', t.layer, 1.9] })
+            hit('floor' + marbles.indexOf(m), t.hit, imp, { v0: 40, v1: 1500, max: 0.95 * t.vol, rate: t.hitRate, pan: pan(m), layer: ['gl1', t.layer, 1.6] })
             m.vz = -m.vz * t.e; if (m.vz / sc < 60) m.vz = 0
             m.vx *= 0.9; m.vy *= 0.9
           } else m.vz = 0
@@ -154,7 +164,7 @@ window.__jsUp = true
     const vn = m.vx * nx + m.vy * ny
     if (vn < 0) {
       m.vx -= (1 + t.wallE) * vn * nx; m.vy -= (1 + t.wallE) * vn * ny
-      if (!m.held) hit('wall' + marbles.indexOf(m), t.wall, -vn / view.s, { v0: 30, v1: 1600, max: 0.8, rate: t.wallRate, pan: pan(m), layer: ['g1', t.layer * 0.8, 1.7] })
+      if (!m.held) hit('wall' + marbles.indexOf(m), t.wall, -vn / view.s, { v0: 30, v1: 1600, max: 0.8 * t.vol, rate: t.wallRate, pan: pan(m), layer: ['gl3', t.layer * 0.8, 1.5] })
     }
   }
   function collide(a, b) {
@@ -171,9 +181,9 @@ window.__jsUp = true
     else { a.vx -= j / 2 * nx; a.vy -= j / 2 * ny; b.vx += j / 2 * nx; b.vy += j / 2 * ny }
     // ガラスどうし: 高くて短い「カチン」
     const ia = marbles.indexOf(a), ib = marbles.indexOf(b)
-    hit('gg' + Math.min(ia, ib) + '-' + Math.max(ia, ib), ['g1', 'g2', 'g3'], -rv / view.s, { v0: 18, v1: 1400, max: 0.85, rate: 1.55, pan: pan({ x: (a.x + b.x) / 2 }) })
+    hit('gg' + Math.min(ia, ib) + '-' + Math.max(ia, ib), GLASS, -rv / view.s, { v0: 18, v1: 1400, max: 0.7, rate: 1.3, pan: pan({ x: (a.x + b.x) / 2 }) })
   }
-  // 転がる音: 床の録音の後ろの方から短い粒を、速さに合わせた間隔で重ねる。速いほど粒が細かく明るい
+  // 転がる音: 床の弱い打音の頭の近くから短い粒を、速さに合わせた間隔で重ねる。速いほど粒が細かく明るい
   function rolling(m, sp, dt) {
     if (m.z > 0.5 || sp < 25) { m.rollAcc = 0; return }
     const t = T(), rate = 14 + sp * 0.05
@@ -181,7 +191,7 @@ window.__jsUp = true
     while (m.rollAcc >= 1) {
       m.rollAcc -= 1
       const n = cl(sp / 1200, 0, 1)
-      play(t.roll, { gain: 0.05 + 0.22 * Math.pow(n, 0.9), rate: t.rollRate * rnd(0.92, 1.08) * (0.9 + 0.3 * n), pan: pan(m), lp: t.rollLP + 4000 * n, off: rnd(0.02, 0.09), dur: rnd(0.035, 0.06), verb: 0 })
+      play(t.roll, { gain: (0.05 + 0.22 * Math.pow(n, 0.9)) * t.vol, rate: t.rollRate * rnd(0.92, 1.08) * (0.9 + 0.3 * n), pan: pan(m), lp: t.rollLP + 4000 * n, off: rnd(0.004, 0.04), dur: rnd(0.035, 0.06), verb: 0 })
     }
   }
 
@@ -235,13 +245,13 @@ window.__jsUp = true
     if (d < m.r * 0.25) { const a = Math.random() * 6.28; dx = Math.cos(a); dy = Math.sin(a); d = 1 }
     const v = 720 * view.s; m.vx = dx / d * v; m.vy = dy / d * v; m.vz = 170 * view.s
     // 爪で弾いた小さな「チッ」
-    play('g2', { gain: 0.18, rate: 2.1 * rnd(0.97, 1.03), pan: pan(m), lp: 9000, verb: 0 })
+    play('gl2', { gain: 0.18, rate: 1.9 * rnd(0.97, 1.03), pan: pan(m), lp: 9000, verb: 0 })
   }
   // 何もない所を叩くと、トレーが鳴って近い玉ほど跳ねる
   function knock(x, y) {
     const t = T()
     if (!(x > floor.x0 && x < floor.x1 && y > floor.y0 && y < floor.y1)) return
-    play(t.wall[0], { gain: 0.5, rate: t.wallRate * 0.82 * rnd(0.97, 1.03), pan: cl(((x - view.x) / view.w) * 2 - 1, -1, 1) * 0.85, lp: 6000 })
+    play(t.wall.m[0], { gain: 0.5 * t.vol, rate: t.wallRate * 0.82 * rnd(0.97, 1.03), pan: cl(((x - view.x) / view.w) * 2 - 1, -1, 1) * 0.85, lp: 6000 })
     for (const m of marbles) {
       if (m.held) continue
       const k = Math.max(0, 1 - Math.hypot(m.x - x, m.y - y) / view.w * 1.6)

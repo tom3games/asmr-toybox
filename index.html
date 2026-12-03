@@ -96,7 +96,7 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
 </main>
 <div id="hint" hidden></div>
 <div id="corner"><input id="vol" type="range" min="0" max="100" value="80" aria-label="volume"><button id="bMute" type="button" aria-label="mute" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7" fill="none" stroke="#efe6da" stroke-width="2"/></svg></button></div>
-<div class="ovl" id="how" hidden><div class="howBox"><ol id="howBody"></ol><small>音: rubberduck「100 CC0 SFX」（CC0）</small><button id="howBtn" type="button"></button></div></div>
+<div class="ovl" id="how" hidden><div class="howBox"><ol id="howBody"></ol><small>音: Kenney「Impact Sounds」（CC0）</small><button id="howBtn" type="button"></button></div></div>
 
 <script>
 (function(){
@@ -113,6 +113,6 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
   setTimeout(function(){ if(window.__jsUp) return; var d=document.createElement('div');d.id='boot-err'; d.textContent='起動できませんでした / failed to start\n'+(errs.join('\n')||'(no error captured)')+'\n'+navigator.userAgent; document.body.appendChild(d) },8000);
 })();
 </script>
-<script src="game.js?v=1"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>
