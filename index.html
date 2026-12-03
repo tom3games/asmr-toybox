@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ASMR TOY BOX（試作）| 触って鳴らす、音のおもちゃ箱</title>
+<meta name="description" content="トレーの上のガラス玉を、弾いて、転がして、持ち上げて落とす。当たる強さと床の素材で音が変わる、触って鳴らすおもちゃ箱の試作。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ASMR TOY BOX（試作）">
+<meta property="og:description" content="ガラス玉を弾いて、転がして、落とす。触って鳴らす、音のおもちゃ箱。">
+<meta property="og:image" content="https://tom3games.github.io/asmr-toybox/og.png?v=1">
+<meta property="og:url" content="https://tom3games.github.io/asmr-toybox/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1e1a17">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{height:100%}
+*{box-sizing:border-box;margin:0;padding:0}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#1e1a17;color:#efe6da;font-family:'Zen Kaku Gothic New',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none;touch-action:manipulation}
+.view{position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px))}
+/* タイトル: 机の上のトレーと玉 */
+#vTitle{background:radial-gradient(ellipse at 50% 35%,#3a312a,#1e1a17 70%)}
+.tTop{position:relative;z-index:2;padding:64px 22px 0;text-align:center}
+.tTop h1{font-weight:900;font-size:40px;letter-spacing:.14em;line-height:1.1;color:#f4ece2}
+.tTop h1 small{display:block;font-size:13px;letter-spacing:.3em;color:#a8998a;margin-bottom:10px}
+#tSub{font-weight:700;font-size:15px;color:#cbbfb1;margin-top:10px;letter-spacing:.06em}
+.tMid{position:relative;flex:1;min-height:0;margin:18px 0 10px}
+.tMid img{position:absolute;left:50%;top:0;bottom:0;height:100%;transform:translateX(-50%) rotate(-4deg);border-radius:10px;box-shadow:0 24px 50px rgba(0,0,0,.6)}
+.tMid i{position:absolute;width:13%;aspect-ratio:1;border-radius:50%;box-shadow:6px 8px 10px rgba(0,0,0,.35)}
+.tMid i.a{left:38%;top:30%;background:radial-gradient(circle at 32% 30%,#fff 0 6%,#bfe8ff 12%,#2a86c8 60%,#0d3c66)}
+.tMid i.b{left:52%;top:46%;background:radial-gradient(circle at 32% 30%,#fff 0 6%,#ffd59a 12%,#e08a1e 60%,#6b3507)}
+.tMid i.c{left:43%;top:60%;background:radial-gradient(circle at 32% 30%,#fff 0 6%,#c9f5c9 12%,#3aa65a 60%,#0f4a24)}
+.tBottom{position:relative;z-index:3;padding:0 18px 14px;display:flex;flex-direction:column;gap:10px}
+.stRow{display:flex;gap:10px}
+#bStart{flex:1;min-height:60px;border-radius:30px;background:#efe6da;color:#1e1a17;font-weight:900;font-size:21px;letter-spacing:.3em;box-shadow:0 4px 0 #8f8476}
+#bStart:active{transform:translateY(3px);box-shadow:0 1px 0 #8f8476}
+#bHow{width:60px;min-height:60px;border-radius:50%;border:2px solid #8f8476;color:#efe6da;font-weight:900;font-size:24px}
+#tEar{font-size:12px;color:#a8998a;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px}
+#tEar svg{width:16px;height:16px;flex:none}
+/* 遊ぶ画面 */
+#cv{flex:1;min-height:0;width:100%;display:block;touch-action:none}
+#vPlay{padding-top:calc(env(safe-area-inset-top) + 54px)}
+#bar{display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px}
+.row2{display:flex;gap:8px;justify-content:center}
+#trays{display:flex;gap:6px}
+#trays button{flex:1;min-width:0;min-height:46px;border-radius:23px;background:#2c2622;color:#cbbfb1;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid transparent;white-space:nowrap}
+#trays button i{width:16px;height:16px;border-radius:50%;flex:none;background-size:cover;background-position:center}
+#trays button.on{border-color:#efe6da;color:#fff;background:#3a322c}
+.cnt{display:flex;align-items:center;background:#2c2622;border-radius:23px;height:46px}
+.cnt button{width:40px;height:46px;font-size:22px;font-weight:700;color:#efe6da}
+.cnt span{min-width:16px;text-align:center;font-weight:900}
+#bTilt{min-height:46px;padding:0 12px;border-radius:23px;background:#2c2622;font-weight:700;font-size:13px;display:flex;align-items:center;gap:5px}
+#bTilt svg{width:18px;height:18px}
+#bTilt.on{background:#efe6da;color:#1e1a17}
+#corner{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:20;display:flex;align-items:center;gap:6px;background:rgba(30,26,23,.7);border-radius:20px;padding:0 4px 0 10px;height:40px}
+#vol{width:84px;accent-color:#efe6da}
+#bMute{width:36px;height:36px;display:flex;align-items:center;justify-content:center}
+#bMute svg{width:20px;height:20px;fill:#efe6da}
+#hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 62px);transform:translateX(-50%);z-index:10;background:rgba(30,26,23,.78);color:#efe6da;font-weight:700;font-size:13px;padding:8px 14px;border-radius:18px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+#hint.off{opacity:0}
+.ovl{position:fixed;inset:0;z-index:40;background:rgba(10,8,6,.72);display:flex;align-items:center;justify-content:center;padding:18px}
+.howBox{background:#f4ece2;color:#1e1a17;border-radius:12px;padding:16px 18px;max-width:380px;width:100%}
+.howBox ol{padding-left:20px;font-size:14px;line-height:1.7}
+.howBox small{display:block;margin-top:10px;font-size:11px;color:#6b5f54}
+#howBtn{margin-top:12px;width:100%;min-height:46px;border-radius:23px;background:#1e1a17;color:#f4ece2;font-weight:900}
+#loading{position:fixed;inset:0;z-index:90;background:#1e1a17;display:flex;align-items:center;justify-content:center;transition:opacity .3s}
+#loading i{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff 0 8%,#bfe8ff 14%,#2a86c8 60%,#0d3c66);animation:bo .7s cubic-bezier(.5,0,.5,1) infinite alternate}
+@keyframes bo{from{transform:translateY(-22px)}to{transform:translateY(0)}}
+#boot-err{position:fixed;inset:auto 8px 8px 8px;z-index:99;background:#fff;color:#b00;font:12px/1.4 monospace;white-space:pre-wrap;padding:10px;border-radius:8px}
+@media (max-height:680px){.tTop{padding-top:54px}.tTop h1{font-size:32px}#bStart{min-height:52px}#bHow{width:52px;min-height:52px}}
+@media (max-height:680px){#trays button{min-height:40px}.cnt,.cnt button,#bTilt{height:40px;min-height:40px}}
+</style>
+</head>
+<body>
+<div id="loading"><i></i></div>
+
+<main id="vTitle" class="view">
+  <div class="tTop"><h1><small>SOUND TOY</small>ASMR<br>TOY BOX</h1><p id="tSub"></p></div>
+  <div class="tMid"><img src="img/wood.webp" alt=""><i class="a"></i><i class="b"></i><i class="c"></i></div>
+  <div class="tBottom"><div class="stRow"><button id="bStart" type="button"></button><button id="bHow" type="button" aria-label="?">?</button></div>
+    <p id="tEar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="4" height="7" rx="1.5" fill="currentColor"/><rect x="17" y="14" width="4" height="7" rx="1.5" fill="currentColor"/></svg><span id="tEarT"></span></p></div>
+</main>
+
+<main id="vPlay" class="view" hidden>
+  <canvas id="cv"></canvas>
+  <div id="bar">
+    <div id="trays"><button type="button" data-t="wood"><i style="background-image:url(img/wood.webp)"></i><span></span></button><button type="button" data-t="enamel"><i style="background-image:url(img/enamel.webp)"></i><span></span></button><button type="button" data-t="steel"><i style="background-image:url(img/steel.webp)"></i><span></span></button></div>
+    <div class="row2"><div class="cnt"><button id="bSub" type="button" aria-label="-">−</button><span id="nTxt">3</span><button id="bAdd" type="button" aria-label="+">+</button></div>
+    <button id="bTilt" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(-15 12 12)"/></svg><span id="bTiltT"></span></button></div>
+  </div>
+</main>
+<div id="hint" hidden></div>
+<div id="corner"><input id="vol" type="range" min="0" max="100" value="80" aria-label="volume"><button id="bMute" type="button" aria-label="mute" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7" fill="none" stroke="#efe6da" stroke-width="2"/></svg></button></div>
+<div class="ovl" id="how" hidden><div class="howBox"><ol id="howBody"></ol><small>音: rubberduck「100 CC0 SFX」（CC0）</small><button id="howBtn" type="button"></button></div></div>
+
+<script>
+(function(){
+  var opt={passive:false};
+  ['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},opt)});
+  document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1||e.target.id==='cv')e.preventDefault()},opt);
+  var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('button,a,input')))e.preventDefault();last=n},opt);
+  document.addEventListener('dblclick',function(e){e.preventDefault()},opt);
+  window.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault()},opt);
+})();
+(function(){
+  var errs=[];
+  window.addEventListener('error',function(e){errs.push((e.message||'error')+' @'+(e.filename||'')+':'+(e.lineno||''))});
+  setTimeout(function(){ if(window.__jsUp) return; var d=document.createElement('div');d.id='boot-err'; d.textContent='起動できませんでした / failed to start\n'+(errs.join('\n')||'(no error captured)')+'\n'+navigator.userAgent; document.body.appendChild(d) },8000);
+})();
+</script>
+<script src="game.js?v=1"></script>
+</body>
+</html>

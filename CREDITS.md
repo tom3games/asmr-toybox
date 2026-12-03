@@ -1,0 +1,4 @@
+- snd/g1〜g5.mp3: 100 CC0 SFX / rubberduck / CC0（glass_01〜05 の頭の無音を切った物）
+- snd/m1〜m4.mp3: 100 CC0 SFX / rubberduck / CC0（metal_02・03・07・11）
+- snd/w1〜w3.mp3: 100 CC0 SFX / rubberduck / CC0（wooden_01〜03）
+- img/wood・enamel・steel.webp: このゲーム用に用意した写真

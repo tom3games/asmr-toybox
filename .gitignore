@@ -1,0 +1,7 @@
+node_modules
+.DS_Store
+shots/
+art/prompts/
+art/mkprompts.mjs
+snd/100-cc0-sfx_*
+_og.html
