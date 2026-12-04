@@ -70,9 +70,13 @@ await t('跳ねるたびに当たる強さが下がる（高く上げて落と�
   expect(r.length >= 3 && r.every((v, i) => i === 0 || v < r[i - 1]), JSON.stringify(r)); return r
 })
 await t('本物の指で玉をタップすると、弾かれて動き、爪の「チッ」が鳴る', async () => {
-  await settle(p, 400); const b = await ballXY(p, 1), g0 = await p.evaluate(() => window.__toyAudio.req.gl2 || 0)
+  await settle(p, 400)
+  // 弾く玉を真ん中に、ほかの玉を離して置く（測る前に当たって向きが変わらないように）
+  await p.evaluate(() => { const f = TOY.floor, cx = (f.x0 + f.x1) / 2, cy = (f.y0 + f.y1) / 2; TOY.marbles.forEach((m, i) => { m.vx = m.vy = m.vz = 0; m.z = 0; m.x = i === 1 ? cx : f.x0 + m.r * 1.5; m.y = i === 1 ? cy : f.y0 + m.r * (1.5 + i * 2.5) }) })
+  await p.waitForTimeout(50)
+  const b = await ballXY(p, 1), g0 = await p.evaluate(() => ['gl1', 'gl2', 'gl3'].reduce((s, k) => s + (window.__toyAudio.req[k] || 0), 0))
   await p.mouse.click(b.x - b.r * 0.6, b.y); await p.waitForTimeout(120)
-  const r = await p.evaluate(() => { const m = TOY.marbles[1]; return { sp: Math.round(Math.hypot(m.vx, m.vy)), vx: Math.round(m.vx), g2: window.__toyAudio.req.gl2 || 0 } })
+  const r = await p.evaluate(() => { const m = TOY.marbles[1]; return { sp: Math.round(Math.hypot(m.vx, m.vy)), vx: Math.round(m.vx), g2: ['gl1', 'gl2', 'gl3'].reduce((s, k) => s + (window.__toyAudio.req[k] || 0), 0) } })
   expect(r.sp > 100 && r.vx > 0 && r.g2 > g0, JSON.stringify(r)); return r
 })
 await t('なぞって離すと、指の向きと速さで転がる（投げる）', async () => {
@@ -88,6 +92,72 @@ await t('押し続けると持ち上がり（影が離れる）、離すと落�
   await p.mouse.up(); await p.waitForTimeout(1200)
   const after = await p.evaluate(() => ({ z: Math.round(TOY.marbles[0].z), hits: window.__toyHits }))
   expect(z.held && z.z > z.r && after.z === 0 && after.hits > h0, JSON.stringify({ z, after, h0 })); return { liftZ: z.z, r: z.r }
+})
+await t('[直し] なぞって止めてから離すと、投げずにその場に置く', async () => {
+  await settle(p, 2500); const b = await ballXY(p, 2)
+  await p.mouse.move(b.x, b.y); await p.mouse.down(); for (let i = 1; i <= 5; i++) { await p.mouse.move(b.x + i * 12, b.y); await p.waitForTimeout(16) }
+  await p.waitForTimeout(200); await p.mouse.up()
+  const r = await p.evaluate(() => { const m = TOY.marbles[2]; return Math.round(Math.hypot(m.vx, m.vy)) })
+  expect(r < 30, String(r)); return r
+})
+await t('[直し] 少しゆっくりのタップ（260ms）でも弾く', async () => {
+  await settle(p, 2500); const b = await ballXY(p, 1)
+  await p.mouse.move(b.x - b.r * 0.5, b.y); await p.mouse.down(); await p.waitForTimeout(260); await p.mouse.up(); await p.waitForTimeout(60)
+  const r = await p.evaluate(() => Math.round(Math.hypot(TOY.marbles[1].vx, TOY.marbles[1].vy)))
+  expect(r > 100, String(r)); return r
+})
+await t('[直し] 運んで止めて待つと、そこで持ち上がる', async () => {
+  await settle(p, 2500); const b = await ballXY(p, 0)
+  await p.mouse.move(b.x, b.y); await p.mouse.down(); for (let i = 1; i <= 4; i++) { await p.mouse.move(b.x + i * 10, b.y); await p.waitForTimeout(16) }
+  await p.waitForTimeout(800); const z = await p.evaluate(() => ({ z: TOY.marbles[0].z, r: TOY.marbles[0].r })); await p.mouse.up(); await p.waitForTimeout(800)
+  expect(z.z > z.r, JSON.stringify(z)); return Math.round(z.z)
+})
+await t('[直し] 玉の上に玉を落とすと、ガラスが鳴って横へ転がり落ちる（瞬間移動しない）', async () => {
+  const r = await p.evaluate(() => {
+    const [a, b] = TOY.marbles, f = TOY.floor; a.x = b.x = (f.x0 + f.x1) / 2; a.y = (f.y0 + f.y1) / 2; b.y = a.y + 3; for (const m of [a, b]) { m.vx = m.vy = 0 } a.z = 0; a.vz = 0; b.z = b.r * 3; b.vz = 0
+    const g0 = ['gl1', 'gl2', 'gl3', 'gm1', 'gm2', 'gm3'].reduce((s, k) => s + (window.__toyAudio.req[k] || 0), 0)
+    let jump = 0, px = b.x, py = b.y
+    for (let i = 0; i < 240; i++) { TOY.step(1 / 240); jump = Math.max(jump, Math.hypot(b.x - px, b.y - py)); px = b.x; py = b.y }
+    const g1 = ['gl1', 'gl2', 'gl3', 'gm1', 'gm2', 'gm3'].reduce((s, k) => s + (window.__toyAudio.req[k] || 0), 0)
+    return { glass: g1 - g0, apart: Math.round(Math.hypot(a.x - b.x, a.y - b.y) / a.r * 100) / 100, jump: Math.round(jump / a.r * 100) / 100 }
+  })
+  expect(r.glass >= 1 && r.apart >= 1.9 && r.jump < 0.6, JSON.stringify(r)); return r
+})
+await t('[直し] 持たれている玉に2本目の指が触れても奪わない・取り消しは弾かずに置く', async () => {
+  await settle(p, 2500)
+  const r = await p.evaluate(async () => {
+    const cv = document.querySelector('#cv'), rc = cv.getBoundingClientRect(), m = TOY.marbles[0], x = rc.left + m.x, y = rc.top + m.y
+    const ev = (type, id, dx = 0) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x + dx, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: id === 1 }))
+    ev('pointerdown', 1); await new Promise(r => setTimeout(r, 50)); ev('pointerdown', 2, 4); await new Promise(r => setTimeout(r, 50)); ev('pointerup', 2, 4); await new Promise(r => setTimeout(r, 30))
+    const held = m.held; ev('pointercancel', 1); await new Promise(r => setTimeout(r, 30))
+    return { held, after: m.held, sp: Math.round(Math.hypot(m.vx, m.vy)) }
+  })
+  expect(r.held && !r.after && r.sp < 5, JSON.stringify(r)); return r
+})
+await t('[直し] 転がる音の粒は時刻がばらけ、遅くなると音量が0へ近づく', async () => {
+  const r = await p.evaluate(async () => {
+    const A = window.__toyAudio, m = TOY.marbles[0], f = TOY.floor; A.rec = []
+    m.x = f.x0 + m.r * 2; m.y = (f.y0 + f.y1) / 2; m.z = 0; m.vz = 0; m.vx = 600 * TOY.view.s; m.vy = 0
+    await new Promise(r => setTimeout(r, 1500)); const rec = A.rec; A.rec = null
+    const roll = rec.filter(e => e[2].soft), ds = [...new Set(roll.map(e => Math.round((e[2].delay || 0) * 1000)))], g = roll.map(e => e[2].gain)
+    return { n: roll.length, delays: ds.length, last: +Math.min(...g.slice(-3)).toFixed(3), first: +Math.max(...g.slice(0, 3)).toFixed(3) }
+  })
+  expect(r.n > 10 && r.delays >= 4 && r.last < r.first, JSON.stringify(r)); return r
+})
+await t('[直し] 全部止まると描き直さない', async () => {
+  await p.evaluate(() => { for (const m of TOY.marbles) { m.vx = m.vy = m.vz = 0; m.z = 0 } }); await settle(p, 400)
+  const a = await p.evaluate(() => window.__toyDraws); await settle(p, 600); const b = await p.evaluate(() => window.__toyDraws)
+  expect(b - a <= 1, `${a}->${b}`); return b - a
+})
+await t('[直し] 下の操作は1段・ヒントはトレーに被らない（360x640）', async () => {
+  const q = await open(browser, { viewport: { width: 360, height: 640 } }); await q.click('#bStart'); await settle(q, 600)
+  const r = await q.evaluate(() => { const a = document.querySelector('#trays').getBoundingClientRect(), c = document.querySelector('.cnt').getBoundingClientRect(), h = document.querySelector('#hint').getBoundingClientRect(), cv = document.querySelector('#cv').getBoundingClientRect(); return { row: Math.abs(a.top - c.top) < 8, hintBottom: Math.round(h.bottom), trayTop: Math.round(cv.top + TOY.floor.y0 - TOY.floor.y0 * 0 + (TOY.view.y)), trayW: Math.round(TOY.view.w) } })
+  await q.context().close()
+  expect(r.row && r.hintBottom <= r.trayTop && r.trayW >= 285, JSON.stringify(r)); return r
+})
+await t('[直し] タイトルの玉は canvas のガラス玉で描かれている', async () => {
+  const q = await open(browser); const n = await q.evaluate(() => { const c = document.querySelector('#tBalls'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) k++; return k })
+  await q.context().close(); expect(n > 500, String(n)); return n
 })
 await t('玉どうしがぶつかると、ガラスの「カチン」が鳴って玉が動く', async () => {
   const r = await p.evaluate(async () => {
@@ -159,6 +229,10 @@ await t('WebKit: タップで始めて、玉をタップで弾ける・音の準
   const b = await ballXY(wp, 0); await wp.touchscreen.tap(b.x - b.r * 0.5, b.y); await wp.waitForTimeout(100)
   const r = await wp.evaluate(() => ({ sp: Math.round(Math.hypot(TOY.marbles[0].vx, TOY.marbles[0].vy)), st: window.__toyAudio.ctx && window.__toyAudio.ctx.state, bufs: Object.keys(window.__toyAudio.buf).length }))
   expect(r.sp > 100 && r.bufs === 27, JSON.stringify(r)); return r
+})
+await t('[直し] WebKit: mp3 の頭の詰め物を削って、音が1ms以内に立つ', async () => {
+  const r = await wp.evaluate(() => { const o = {}; for (const n of ['gl1', 'wl1', 'pm1']) { const d = window.__toyAudio.buf[n].getChannelData(0); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); let i = 0; while (Math.abs(d[i]) < pk * 0.08) i++; o[n] = +(i / 44.1).toFixed(2) } return o })
+  expect(Object.values(r).every(v => v <= 1), JSON.stringify(r)); return r
 })
 await t('WebKit: エラーなし', async () => { expect(!wp.errs.length, wp.errs.join('|')) })
 await wb.close(); server.kill()
