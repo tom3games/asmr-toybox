@@ -5,10 +5,10 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ASMR TOY BOX（試作）| 触って鳴らす、音のおもちゃ箱</title>
-<meta name="description" content="トレーの上のガラス玉を、弾いて、転がして、持ち上げて落とす。当たる強さと床の素材で音が変わる、触って鳴らすおもちゃ箱の試作。">
+<meta name="description" content="ガラス玉・スライム・プチプチ・積み木を、同じトレーに好きに組み合わせて、弾いて、伸ばして、つぶして、積む。触り方で音が変わる、触って鳴らすおもちゃ箱の試作。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ASMR TOY BOX（試作）">
-<meta property="og:description" content="ガラス玉を弾いて、転がして、落とす。触って鳴らす、音のおもちゃ箱。">
+<meta property="og:description" content="ガラス玉・スライム・プチプチ・積み木。触って鳴らす、音のおもちゃ箱。">
 <meta property="og:image" content="https://tom3games.github.io/asmr-toybox/og.png?v=1">
 <meta property="og:url" content="https://tom3games.github.io/asmr-toybox/">
 <meta name="twitter:card" content="summary_large_image">
@@ -42,7 +42,17 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
 /* 遊ぶ画面 */
 #cv{flex:1;min-height:0;width:100%;display:block;touch-action:none}
 #vPlay{padding-top:calc(env(safe-area-inset-top) + 54px)}
-#bar{display:flex;gap:8px;padding:8px 10px 10px;align-items:center}
+#bar{display:flex;gap:8px;padding:8px 10px 10px;align-items:stretch}
+#toys{display:flex;gap:6px;flex:1;min-width:0}
+#toys button{flex:1;min-width:0;min-height:52px;border-radius:12px;background:#2c2622;color:#cbbfb1;font-weight:700;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1.5px solid transparent;white-space:nowrap;padding:4px 2px}
+#toys button svg{width:22px;height:22px;flex:none}
+#toys button.on{border-color:#efe6da;color:#fff;background:#3a322c}
+#bOpt{width:52px;flex:none;border-radius:12px;background:#2c2622;color:#cbbfb1;display:flex;align-items:center;justify-content:center;border:1.5px solid transparent}
+#bOpt svg{width:24px;height:24px}
+#bOpt.on{border-color:#efe6da;color:#fff;background:#3a322c}
+#opts #trays{flex:1 1 100%}
+.cnt svg{width:18px;height:18px;margin-left:12px;color:#a8998a;flex:none}
+#opts{position:fixed;left:10px;right:10px;bottom:80px;z-index:15;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-items:center;background:rgba(30,26,23,.95);padding:8px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #trays{display:flex;gap:6px;flex:1;min-width:0}
 #trays button{flex:1;min-width:0;min-height:46px;border-radius:12px;background:#2c2622;color:#cbbfb1;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px;border:1.5px solid transparent;white-space:nowrap;padding:0 4px}
 #trays button i{width:16px;height:16px;border-radius:50%;flex:none;background-size:cover;background-position:center}
@@ -70,7 +80,7 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
 #boot-err{position:fixed;inset:auto 8px 8px 8px;z-index:99;background:#fff;color:#b00;font:12px/1.4 monospace;white-space:pre-wrap;padding:10px;border-radius:8px}
 @media (max-height:680px){.tTop{padding-top:54px}.tTop h1{font-size:32px}#bStart{min-height:52px}#bHow{width:52px;min-height:52px}}
 @media (max-width:389px){#trays button i{display:none}#trays button{font-size:12px}}
-@media (max-height:680px){#trays button{min-height:40px}.cnt,.cnt button{height:40px;min-height:40px}}
+@media (max-height:680px){#trays button{min-height:40px}.cnt,.cnt button{height:40px;min-height:40px}#toys button{min-height:46px}#toys button svg{width:20px;height:20px}}
 </style>
 </head>
 <body>
@@ -86,13 +96,23 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
 <main id="vPlay" class="view" hidden>
   <canvas id="cv"></canvas>
   <div id="bar">
-    <div id="trays"><button type="button" data-t="wood"><i style="background-image:url(img/wood.webp)"></i><span></span></button><button type="button" data-t="enamel"><i style="background-image:url(img/enamel.webp)"></i><span></span></button><button type="button" data-t="steel"><i style="background-image:url(img/steel.webp)"></i><span></span></button></div>
-    <div class="cnt"><button id="bSub" type="button" aria-label="-">−</button><span id="nTxt">3</span><button id="bAdd" type="button" aria-label="+">+</button></div>
+    <div id="toys">
+      <button type="button" data-k="marble"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 10.4a4.3 4.3 0 0 1 3-3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span></span></button>
+      <button type="button" data-k="slime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 15.5c0-5.2 3.6-9.5 8.6-9.5 4.8 0 8.4 3.6 8.4 8.3 0 3-2 5.2-4.8 5.2-1.6 0-2.2-1-3.6-1s-2.3 1.4-4 1.4c-2.6 0-4.6-1.8-4.6-4.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 11.5a3.6 3.6 0 0 1 2.6-2.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span></span></button>
+      <button type="button" data-k="wrap"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="8.5" r="3"/><circle cx="12.5" cy="8.5" r="3"/><circle cx="19" cy="8.5" r="2.4" stroke-dasharray="2 2"/><circle cx="9.2" cy="15.5" r="3"/><circle cx="15.8" cy="15.5" r="3"/></svg><span></span></button>
+      <button type="button" data-k="block"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span></span></button>
+    </div>
+    <button id="bOpt" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="5" width="19" height="14" rx="3"/><rect x="6.5" y="9" width="11" height="6" rx="1.5"/></svg></button>
   </div>
 </main>
+<div id="opts" hidden>
+    <div id="trays"><button type="button" data-t="wood"><i style="background-image:url(img/wood.webp)"></i><span></span></button><button type="button" data-t="enamel"><i style="background-image:url(img/enamel.webp)"></i><span></span></button><button type="button" data-t="steel"><i style="background-image:url(img/steel.webp)"></i><span></span></button></div>
+    <div class="cnt" id="cntM"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/></svg><button id="bSub" type="button" aria-label="-">−</button><span id="nTxt">3</span><button id="bAdd" type="button" aria-label="+">+</button></div>
+    <div class="cnt" id="cntB"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><button id="bSubB" type="button" aria-label="-">−</button><span id="nTxtB">5</span><button id="bAddB" type="button" aria-label="+">+</button></div>
+</div>
 <div id="hint" hidden></div>
 <div id="corner"><button id="bTilt" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(-15 12 12)"/></svg></button><input id="vol" type="range" min="0" max="100" value="80" aria-label="volume"><button id="bMute" type="button" aria-label="mute" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7" fill="none" stroke="#efe6da" stroke-width="2"/></svg></button></div>
-<div class="ovl" id="how" hidden><div class="howBox"><ol id="howBody"></ol><small>音: Kenney「Impact Sounds」（CC0）</small><button id="howBtn" type="button"></button></div></div>
+<div class="ovl" id="how" hidden><div class="howBox"><ol id="howBody"></ol><small>音: Kenney「Impact Sounds」・rubberduck・qubodup・wubitog・OwlishMedia（すべて CC0）</small><button id="howBtn" type="button"></button></div></div>
 
 <script>
 (function(){
@@ -109,6 +129,6 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
   setTimeout(function(){ if(window.__jsUp) return; var d=document.createElement('div');d.id='boot-err'; d.textContent='起動できませんでした / failed to start\n'+(errs.join('\n')||'(no error captured)')+'\n'+navigator.userAgent; document.body.appendChild(d) },8000);
 })();
 </script>
-<script src="game.js?v=3"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>
